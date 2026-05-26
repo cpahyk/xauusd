@@ -292,4 +292,618 @@ tr:last-child td{border-bottom:none}
       <div class="tw" style="gap:5px"><input type="range" id="cd-range" min="1" max="12" value="3" step="1" style="width:80px" oninput="cooldownTicks=+this.value;document.getElementById('cd-val').textContent=this.value"><span class="tval ton" id="cd-val">3</span></div>
     </div>
     <div class="auto-row">
-      <div style="flex:1"><div class="arl">📐 TP Multiplier (R:R)</div><div class="ars">TP = SL × multipli
+      <div style="flex:1"><div class="arl">📐 TP Multiplier (R:R)</div><div class="ars">TP = SL × multiplier</div></div>
+      <div class="tw" style="gap:5px"><input type="range" id="rr-range" min="10" max="40" value="18" step="2" style="width:80px" oninput="rrMult=+this.value/10;document.getElementById('rr-val').textContent=(+this.value/10).toFixed(1)+'×'"><span class="tval ton" id="rr-val">1.8×</span></div>
+    </div>
+  </div>
+  <div class="auto-panel">
+    <div class="panel-title">📡 SIGNAL BREAKDOWN</div>
+    <div id="sig-breakdown"><div style="color:var(--color-text-secondary);font-size:10px">Loading...</div></div>
+  </div>
+</div>
+
+<!-- ===== ANALYTICS ===== -->
+<div class="panel" id="tab-analytics">
+  <div class="g3s">
+    <div class="stat-card"><div class="stat-val" id="st-bal">$100.00</div><div class="stat-lbl">Balance</div></div>
+    <div class="stat-card"><div class="stat-val" id="st-pnl">$0.00</div><div class="stat-lbl">Total P&L</div></div>
+    <div class="stat-card"><div class="stat-val" id="st-wr">—</div><div class="stat-lbl">Win Rate</div></div>
+    <div class="stat-card"><div class="stat-val" id="st-cnt">0</div><div class="stat-lbl">Trades</div></div>
+    <div class="stat-card"><div class="stat-val" id="st-bw" style="color:#22c55e">$0.00</div><div class="stat-lbl">Best Win</div></div>
+    <div class="stat-card"><div class="stat-val" id="st-wl" style="color:#ef4444">$0.00</div><div class="stat-lbl">Worst Loss</div></div>
+    <div class="stat-card"><div class="stat-val" id="st-aw">$0.00</div><div class="stat-lbl">Avg Win</div></div>
+    <div class="stat-card"><div class="stat-val" id="st-al" style="color:#ef4444">$0.00</div><div class="stat-lbl">Avg Loss</div></div>
+    <div class="stat-card"><div class="stat-val" id="st-dd">0.00%</div><div class="stat-lbl">Max Drawdown</div></div>
+  </div>
+  <div class="auto-panel" style="padding:8px">
+    <div class="panel-title">📈 EQUITY CURVE</div>
+    <div class="eq-box"><canvas id="eqChart"></canvas></div>
+  </div>
+  <div class="auto-panel" style="padding:8px">
+    <div class="panel-title">📊 WIN / LOSS DISTRIBUTION</div>
+    <div class="dist-box"><canvas id="distChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ===== HISTORY ===== -->
+<div class="panel" id="tab-history">
+  <div class="tbl-wrap">
+    <div class="tbl-hdr">📋 CLOSED TRADES</div>
+    <div class="tbl-scroll">
+      <table><thead><tr><th>#</th><th>DIR</th><th>ENTRY</th><th>CLOSE</th><th>EXIT</th><th>P&L</th><th>PIPS</th></tr></thead>
+      <tbody id="hist-tbody"><tr><td colspan="7" style="text-align:center;color:var(--color-text-secondary);padding:14px">No trades yet</td></tr></tbody></table>
+    </div>
+  </div>
+  <div class="log-wrap">
+    <div class="log-hdr"><span>📝 SYSTEM LOG</span><span id="log-cnt2">0 events</span></div>
+    <div class="log-body" id="log-body2" style="height:150px"></div>
+  </div>
+</div>
+
+<!-- ===== AI CHAT ===== -->
+<div class="panel" id="tab-ai">
+  <div class="log-wrap" style="border-radius:var(--border-radius-md)">
+    <div class="log-hdr" style="font-size:9px">🤖 AI TRADING ANALYST · XAUUSD EXPERT</div>
+    <div class="chat-body" id="chat-msgs">
+      <div class="msg mai"><div class="ml2">AI Analyst</div>Full auto system active. Auto entry fires on signal confidence, auto TP closes at target, trailing SL locks in profits. Ask me anything.</div>
+    </div>
+    <div class="cin-row">
+      <input class="cin" id="chat-in" placeholder="Ask: current trend? best entry? explain signal..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="csend" id="csend" onclick="sendChat()">Ask →</button>
+    </div>
+  </div>
+  <div class="auto-panel">
+    <div class="panel-title">💡 QUICK PROMPTS</div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:2px">
+      <button class="qbtn" onclick="quickAsk('What is the current trend and should I buy or sell XAUUSD?')">📈 Trend?</button>
+      <button class="qbtn" onclick="quickAsk('Explain the current signal and confidence score in detail.')">📡 Signal</button>
+      <button class="qbtn" onclick="quickAsk('What is the best trading session for XAUUSD gold and why?')">🕐 Session</button>
+      <button class="qbtn" onclick="quickAsk('How should I set my trailing stop for the current ATR volatility?')">🔁 Trail SL</button>
+      <button class="qbtn" onclick="quickAsk('Analyze my trading performance and give improvement tips.')">🧠 Improve</button>
+      <button class="qbtn" onclick="quickAsk('What gold fundamentals and macro factors should I watch?')">🏅 Fundamentals</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://unpkg.com/metaapi.cloud-sdk/dist/metaapi.cloud-sdk.min.js"></script>
+<script>
+// ====== STATE ======
+const BASE = 4532.10;
+let price = BASE, prevPrice = BASE;
+let priceHist = [], equityHist = [100];
+let pChart = null, eChart = null, dChart = null;
+let trade = null;
+let balance = 100, totalPnl = 0, tradeCount = 0, wins = 0;
+let bestWin = 0, worstLoss = 0, sumWin = 0, sumLoss = 0, winCnt = 0, lossCnt = 0;
+let maxBal = 100, maxDD = 0;
+let cooldown = 0, cooldownTicks = 3, ticks = 0;
+let autoEntry = true, autoTP = true, autoSL = true, trailOn = true;
+let trailDist = 25, rrMult = 1.8;
+let tradeHistory = [], logCount = 0;
+let lastSig = null;
+let sessions = {london:true, ny:true, asia:false, sydney:false};
+
+function genHist(base, n) {
+  let p = base - 30, a = [];
+  for(let i=0;i<n;i++){p+=(Math.random()-.47)*6;a.push(+p.toFixed(2));}
+  a.push(base); return a;
+}
+priceHist = genHist(BASE, 29);
+
+// ====== CHART INIT — KEY FIX ======
+// Destroy existing + use position:relative container with overflow:hidden
+// Canvas sized via CSS 100%/100% within fixed-height parent
+function initCharts() {
+  // Price chart
+  if(pChart){pChart.destroy();pChart=null;}
+  const pc = document.getElementById('priceChart');
+  const pgr = pc.getContext('2d').createLinearGradient(0,0,0,120);
+  pgr.addColorStop(0,'rgba(34,197,94,.15)');pgr.addColorStop(1,'rgba(34,197,94,.01)');
+  pChart = new Chart(pc, {
+    type:'line',
+    data:{
+      labels: priceHist.map(()=>''),
+      datasets:[
+        {data:[...priceHist],borderColor:'#22c55e',borderWidth:1.5,pointRadius:0,fill:true,backgroundColor:pgr,tension:.35},
+        {data:priceHist.map(()=>null),borderColor:'#60a5fa',borderWidth:1,borderDash:[4,3],pointRadius:0,fill:false,tension:0},
+        {data:priceHist.map(()=>null),borderColor:'#22c55e',borderWidth:1,borderDash:[2,4],pointRadius:0,fill:false,tension:0},
+        {data:priceHist.map(()=>null),borderColor:'#ef4444',borderWidth:1,borderDash:[2,4],pointRadius:0,fill:false,tension:0},
+        {data:priceHist.map(()=>null),borderColor:'#a855f7',borderWidth:1,borderDash:[1,3],pointRadius:0,fill:false,tension:0}
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,  // KEY: don't enforce aspect ratio
+      animation:{duration:0},     // KEY: no animation so height doesn't bounce
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{
+        x:{display:false},
+        y:{
+          position:'right',
+          grid:{color:'rgba(128,128,128,.06)'},
+          ticks:{color:'#71717a',font:{size:8},maxTicksLimit:5,callback:v=>'$'+Math.round(v)}
+        }
+      }
+    }
+  });
+
+  // Equity chart
+  if(eChart){eChart.destroy();eChart=null;}
+  const ec = document.getElementById('eqChart');
+  const egr = ec.getContext('2d').createLinearGradient(0,0,0,100);
+  egr.addColorStop(0,'rgba(96,165,250,.2)');egr.addColorStop(1,'rgba(96,165,250,.02)');
+  eChart = new Chart(ec, {
+    type:'line',
+    data:{labels:['START'],datasets:[{data:[100],borderColor:'#60a5fa',borderWidth:1.5,fill:true,backgroundColor:egr,tension:.4,pointRadius:2,pointBackgroundColor:'#60a5fa'}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:300},
+      plugins:{legend:{display:false}},
+      scales:{x:{display:false},y:{position:'right',grid:{color:'rgba(128,128,128,.06)'},ticks:{color:'#71717a',font:{size:8},maxTicksLimit:5,callback:v=>'$'+v.toFixed(0)}}}}
+  });
+
+  // Distribution chart
+  if(dChart){dChart.destroy();dChart=null;}
+  const dc = document.getElementById('distChart');
+  dChart = new Chart(dc, {
+    type:'bar',
+    data:{labels:['Wins','Losses'],datasets:[{data:[0,0],backgroundColor:['rgba(34,197,94,.7)','rgba(239,68,68,.7)'],borderColor:['#22c55e','#ef4444'],borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:300},
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{color:'#71717a',font:{size:9}}},y:{grid:{color:'rgba(128,128,128,.06)'},ticks:{color:'#71717a',font:{size:9},maxTicksLimit:4}}}}
+  });
+}
+initCharts();
+
+// ====== INDICATORS ======
+function calcRSI(p,period){
+  if(p.length<period+1)return 50;
+  let g=0,l=0;
+  for(let i=p.length-period;i<p.length;i++){const d=p[i]-p[i-1];if(d>0)g+=d;else l-=d;}
+  const ag=g/period,al=l/period;
+  if(al===0)return 100;return +(100-100/(1+ag/al)).toFixed(1);
+}
+function calcEMA(p,period){
+  const n=Math.min(period,p.length),k=2/(n+1);
+  return p.slice(-n).reduce((a,b,i)=>i===0?b:b*k+a*(1-k),p[0]);
+}
+function calcATR(p){
+  let s=0;for(let i=Math.max(1,p.length-14);i<p.length;i++)s+=Math.abs(p[i]-p[i-1]);return +(s/14).toFixed(1);
+}
+function calcBB(p,period=20){
+  if(p.length<period)return{pct:.5};
+  const sl=p.slice(-period),mean=sl.reduce((a,b)=>a+b,0)/period;
+  const std=Math.sqrt(sl.reduce((a,b)=>a+(b-mean)**2,0)/period);
+  const upper=mean+2*std,lower=mean-2*std;
+  return{pct:+((price-lower)/(upper-lower)).toFixed(2)};
+}
+function calcStoch(p,period=14){
+  if(p.length<period)return 50;
+  const sl=p.slice(-period),lo=Math.min(...sl),hi=Math.max(...sl);
+  if(hi===lo)return 50;return +((price-lo)/(hi-lo)*100).toFixed(1);
+}
+function getInds(){
+  const rsi=calcRSI(priceHist,14);
+  const ema50=calcEMA(priceHist,50);
+  const macd=+(calcEMA(priceHist,12)-calcEMA(priceHist,26)).toFixed(2);
+  const atr=calcATR(priceHist);
+  const bb=calcBB(priceHist);
+  const stoch=calcStoch(priceHist);
+  return{rsi,ema50,macd,atr,bb,stoch};
+}
+function getSignal(ind){
+  let score=0,conf=50;
+  const{rsi,ema50,macd,bb,stoch}=ind;
+  if(rsi<30){score+=3;conf+=18;}else if(rsi<42){score+=2;conf+=10;}else if(rsi<50){score+=1;conf+=4;}
+  else if(rsi>70){score-=3;conf+=18;}else if(rsi>58){score-=2;conf+=10;}else if(rsi>52){score-=1;conf+=4;}
+  if(macd>2){score+=2;conf+=10;}else if(macd>0){score+=1;conf+=5;}
+  else if(macd<-2){score-=2;conf+=10;}else if(macd<0){score-=1;conf+=5;}
+  if(price>ema50){score+=1;conf+=5;}else{score-=1;conf+=5;}
+  if(bb.pct<0.2){score+=1;conf+=5;}else if(bb.pct>0.8){score-=1;conf+=5;}
+  if(stoch<25){score+=1;conf+=5;}else if(stoch>75){score-=1;conf+=5;}
+  conf=Math.min(93,Math.max(46,conf));
+  if(score>=4)return{sig:'BUY',conf};
+  if(score<=-4)return{sig:'SELL',conf};
+  if(score>=2)return{sig:'BUY',conf:conf-8};
+  if(score<=-2)return{sig:'SELL',conf:conf-8};
+  return{sig:'HOLD',conf:Math.min(conf,62)};
+}
+
+// ====== MT5 LIVE ORDER EXECUTION via MetaApi ======
+async function openTrade(dir, src='manual'){
+  if(trade) return;
+  if(!metaConn){ addLog('MT5 not connected — wait for MetaApi','err'); return; }
+
+  document.getElementById('btn-buy').disabled  = true;
+  document.getElementById('btn-sell').disabled = true;
+  document.getElementById('btn-close').disabled = true;
+  addLog(`Placing ${dir} ${LOT_SIZE} lot ${MT_SYMBOL} on OctaFX MT5...`,'inf');
+
+  const ep     = price;
+  const atr    = calcATR(priceHist);
+  const slDist = Math.max(atr * 1.3, price * 0.004);
+  const tpDist = slDist * rrMult;
+  const sl     = dir === 'BUY' ? +(ep - slDist).toFixed(2) : +(ep + slDist).toFixed(2);
+  const tp     = dir === 'BUY' ? +(ep + tpDist).toFixed(2) : +(ep - tpDist).toFixed(2);
+
+  try {
+    let result;
+    if(dir === 'BUY'){
+      result = await metaConn.createMarketBuyOrder(MT_SYMBOL, LOT_SIZE, sl, tp, { comment: 'XAUUSD-BOT' });
+    } else {
+      result = await metaConn.createMarketSellOrder(MT_SYMBOL, LOT_SIZE, sl, tp, { comment: 'XAUUSD-BOT' });
+    }
+
+    maPositionId       = result.positionId;
+    const fillPrice    = +(result.openPrice || ep).toFixed(2);
+    trade = { dir, ep: fillPrice, sl, tp, trailSL: sl };
+    tradeCount++;
+
+    const slUsd = (Math.abs(fillPrice - sl) * LOT_SIZE * 100).toFixed(2);
+    const tpUsd = (Math.abs(tp - fillPrice) * LOT_SIZE * 100).toFixed(2);
+
+    document.getElementById('trade-cnt').textContent = tradeCount;
+    document.getElementById('entry-v').textContent   = fillPrice.toFixed(2);
+    document.getElementById('entry-s').textContent   = dir + ' · ' + src.toUpperCase();
+    document.getElementById('sl-v').textContent      = sl.toFixed(2);
+    document.getElementById('sl-v').style.color      = '#f87171';
+    document.getElementById('sl-s').textContent      = '–$' + slUsd;
+    document.getElementById('tp-v').textContent      = tp.toFixed(2);
+    document.getElementById('tp-v').style.color      = '#22c55e';
+    document.getElementById('tp-s').textContent      = '+$' + tpUsd;
+    document.getElementById('btn-close').disabled    = false;
+    document.getElementById('pos-bar').innerHTML     = `<span style="font-size:10px;color:${dir==='BUY'?'#22c55e':'#f87171'}"><span class="sdot" style="background:${dir==='BUY'?'#22c55e':'#ef4444'}"></span>${dir} @ ${fillPrice.toFixed(2)} · SL ${sl.toFixed(2)} · TP ${tp.toFixed(2)}</span><span style="font-size:9px;color:var(--color-text-secondary)">${src.toUpperCase()} · MT5 #${maPositionId}</span>`;
+    addLog(`✅ MT5 FILLED ${dir} @ ${fillPrice.toFixed(2)} | SL ${sl.toFixed(2)} | TP ${tp.toFixed(2)} | #${maPositionId}`,'ok');
+
+  } catch(e){
+    addLog('❌ MT5 order failed: ' + e.message,'err');
+    document.getElementById('btn-buy').disabled  = false;
+    document.getElementById('btn-sell').disabled = false;
+    document.getElementById('btn-close').disabled = true;
+  }
+}
+
+async function closeTrade(reason){
+  if(!trade) return;
+  if(!metaConn){ addLog('MT5 not connected','err'); return; }
+
+  const { dir, ep, tp } = trade;
+  document.getElementById('btn-close').disabled = true;
+  addLog(`Closing MT5 position #${maPositionId} (${reason})...`,'inf');
+
+  try {
+    if(maPositionId){
+      await metaConn.closePosition(maPositionId);
+    }
+
+    let closeP = price;
+    if(reason === 'TP') closeP = tp;
+    else if(reason === 'SL') closeP = trade.trailSL;
+
+    const pnl = dir === 'BUY' ? (closeP - ep) * LOT_SIZE * 100 : (ep - closeP) * LOT_SIZE * 100;
+    totalPnl += pnl;
+    if(pnl > 0){ wins++; winCnt++; sumWin += pnl; if(pnl > bestWin) bestWin = pnl; }
+    else { lossCnt++; sumLoss += Math.abs(pnl); if(pnl < worstLoss) worstLoss = pnl; }
+
+    if(balance > maxBal) maxBal = balance;
+    const dd = (maxBal - balance) / maxBal * 100;
+    if(dd > maxDD) maxDD = dd;
+
+    equityHist.push(+balance.toFixed(2));
+    tradeHistory.unshift({ n:tradeCount, dir, ep:ep.toFixed(2), cp:closeP.toFixed(2), reason, pnl:+pnl.toFixed(2), pips:+(Math.abs(closeP-ep)*10).toFixed(1) });
+
+    trade = null; maPositionId = null; cooldown = cooldownTicks;
+
+    const fmt = n => (n >= 0 ? '+$' : '-$') + Math.abs(n).toFixed(2);
+    const wr  = tradeCount > 0 ? Math.round(wins / tradeCount * 100) + '%' : '—';
+
+    // Sync real balance from MT5 after close
+    await syncAccountBalance();
+
+    document.getElementById('tpnl-v').textContent   = fmt(totalPnl);
+    document.getElementById('tpnl-v').style.color   = totalPnl >= 0 ? '#22c55e' : '#f87171';
+    document.getElementById('fpnl-v').textContent   = '$0.00';
+    document.getElementById('fpnl-v').style.color   = '#a8a29e';
+    document.getElementById('wr-v').textContent     = wr;
+    document.getElementById('wr-v').style.color     = wins / tradeCount >= 0.5 ? '#22c55e' : '#f87171';
+    document.getElementById('btn-close').disabled   = true;
+    document.getElementById('btn-buy').disabled     = false;
+    document.getElementById('btn-sell').disabled    = false;
+    document.getElementById('entry-v').textContent  = '—';
+    document.getElementById('entry-s').textContent  = 'No position';
+    document.getElementById('sl-v').textContent     = '—';
+    document.getElementById('sl-s').textContent     = '—';
+    document.getElementById('tp-v').textContent     = '—';
+    document.getElementById('tp-s').textContent     = '—';
+    document.getElementById('pos-bar').innerHTML    = `<span style="font-size:10px;color:${pnl>=0?'#22c55e':'#f87171'}"><span class="sdot" style="background:#78716c"></span>MT5 CLOSED ${reason} · ${fmt(pnl)}</span><span style="font-size:9px;color:var(--color-text-secondary)">CD ${cooldownTicks} ticks</span>`;
+    addLog(`✅ MT5 CLOSED ${reason} @ ${closeP.toFixed(2)} | P&L ${fmt(pnl)} | WR ${wr}`,'ok');
+    updateAnalytics(); updateHistory(); clearChartLines();
+
+  } catch(e){
+    addLog('❌ MT5 close failed: ' + e.message,'err');
+    document.getElementById('btn-close').disabled = false;
+  }
+}
+
+function clearChartLines(){if(!pChart)return;[1,2,3,4].forEach(i=>pChart.data.datasets[i].data=priceHist.map(()=>null));}
+function setChartLines(){
+  if(!pChart||!trade)return;
+  pChart.data.datasets[1].data=priceHist.map(()=>trade.ep);
+  pChart.data.datasets[2].data=priceHist.map(()=>trade.tp);
+  pChart.data.datasets[3].data=priceHist.map(()=>trade.sl);
+  pChart.data.datasets[4].data=priceHist.map(()=>trade.trailSL);
+}
+
+function updateAnalytics(){
+  const fmt=n=>(n>=0?'+$':'-$')+Math.abs(n).toFixed(2);
+  const wr=tradeCount>0?Math.round(wins/tradeCount*100)+'%':'—';
+  document.getElementById('st-bal').textContent='$'+balance.toFixed(2);document.getElementById('st-bal').style.color=balance>=100?'#22c55e':'#f87171';
+  document.getElementById('st-pnl').textContent=fmt(totalPnl);document.getElementById('st-pnl').style.color=totalPnl>=0?'#22c55e':'#f87171';
+  document.getElementById('st-wr').textContent=wr;document.getElementById('st-wr').style.color=tradeCount>0&&wins/tradeCount>=.5?'#22c55e':'#f87171';
+  document.getElementById('st-cnt').textContent=tradeCount;
+  document.getElementById('st-bw').textContent=bestWin>0?'+$'+bestWin.toFixed(2):'$0.00';
+  document.getElementById('st-wl').textContent=worstLoss<0?'-$'+Math.abs(worstLoss).toFixed(2):'$0.00';
+  document.getElementById('st-aw').textContent=winCnt>0?'$'+(sumWin/winCnt).toFixed(2):'$0.00';
+  document.getElementById('st-al').textContent=lossCnt>0?'-$'+(sumLoss/lossCnt).toFixed(2):'$0.00';
+  document.getElementById('st-dd').textContent=maxDD.toFixed(2)+'%';document.getElementById('st-dd').style.color=maxDD>5?'#ef4444':'#22c55e';
+  if(eChart){eChart.data.labels=equityHist.map((_,i)=>i===0?'S':String(i));eChart.data.datasets[0].data=[...equityHist];eChart.update('none');}
+  if(dChart){dChart.data.datasets[0].data=[wins,lossCnt];dChart.update('none');}
+}
+
+function updateHistory(){
+  const tb=document.getElementById('hist-tbody');
+  if(!tradeHistory.length){tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--color-text-secondary);padding:14px">No closed trades yet</td></tr>';return;}
+  tb.innerHTML=tradeHistory.slice(0,30).map(t=>`<tr>
+    <td style="color:var(--color-text-secondary)">${t.n}</td>
+    <td class="${t.dir==='BUY'?'td-buy':'td-sell'}">${t.dir}</td>
+    <td>$${t.ep}</td><td>$${t.cp}</td>
+    <td style="font-size:8px;color:var(--color-text-secondary)">${t.reason}</td>
+    <td class="${t.pnl>=0?'td-win':'td-loss'}">${t.pnl>=0?'+$':'-$'}${Math.abs(t.pnl).toFixed(2)}</td>
+    <td style="color:var(--color-text-secondary)">${t.pips}p</td>
+  </tr>`).join('');
+}
+
+function addLog(msg,type='inf'){
+  logCount++;
+  const now=new Date();
+  const ts=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0')+':'+now.getSeconds().toString().padStart(2,'0');
+  const cls={ok:'lok',err:'lerr',inf:'linf',wrn:'lwrn'}[type]||'linf';
+  ['log-body','log-body2'].forEach(id=>{
+    const lb=document.getElementById(id);if(!lb)return;
+    const d=document.createElement('div');d.className='le';
+    d.innerHTML=`<span class="lt">${ts}</span><span class="lm ${cls}">${msg}</span>`;
+    lb.insertBefore(d,lb.firstChild);
+    if(lb.children.length>60)lb.removeChild(lb.lastChild);
+  });
+  ['log-cnt','log-cnt2'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=logCount+' events';});
+}
+
+function toggleSess(s){
+  sessions[s]=!sessions[s];
+  document.getElementById('s-'+s).className='sess '+(sessions[s]?'on':'off');
+}
+function isSessionActive(){return Object.values(sessions).some(v=>v);}
+
+// ====== METAAPI MT5 LIVE CONNECTION ======
+const META_TOKEN     = 'eyJhbGciOiJSUzUxMiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiIwZjhlNGU4Y2QwOTMwMGMxNjI5NTk4ZmZjMmViZmI1MSIsImFjY2Vzc1J1bGVzIjpbeyJpZCI6InRyYWRpbmctYWNjb3VudC1tYW5hZ2VtZW50LWFwaSIsIm1ldGhvZHMiOlsidHJhZGluZy1hY2NvdW50LW1hbmFnZW1lbnQtYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcmVzdC1hcGkiLCJtZXRob2RzIjpbIm1ldGFhcGktYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcnBjLWFwaSIsIm1ldGhvZHMiOlsibWV0YWFwaS1hcGk6d3M6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcmVhbC10aW1lLXN0cmVhbWluZy1hcGkiLCJtZXRob2RzIjpbIm1ldGFhcGktYXBpOndzOnB1YmxpYzoqOioiXSwicm9sZXMiOlsicmVhZGVyIiwid3JpdGVyIl0sInJlc291cmNlcyI6WyIqOiRVU0VSX0lEJDoqIl19LHsiaWQiOiJtZXRhc3RhdHMtYXBpIiwibWV0aG9kcyI6WyJtZXRhc3RhdHMtYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6InJpc2stbWFuYWdlbWVudC1hcGkiLCJtZXRob2RzIjpbInJpc2stbWFuYWdlbWVudC1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciIsIndyaXRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfSx7ImlkIjoiY29weWZhY3RvcnktYXBpIiwibWV0aG9kcyI6WyJjb3B5ZmFjdG9yeS1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciIsIndyaXRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfSx7ImlkIjoibXQtbWFuYWdlci1hcGkiLCJtZXRob2RzIjpbIm10LW1hbmFnZXItYXBpOnJlc3Q6ZGVhbGluZzoqOioiLCJtdC1tYW5hZ2VyLWFwaTpyZXN0OnB1YmxpYzoqOioiXSwicm9sZXMiOlsicmVhZGVyIiwid3JpdGVyIl0sInJlc291cmNlcyI6WyIqOiRVU0VSX0lEJDoqIl19LHsiaWQiOiJiaWxsaW5nLWFwaSIsIm1ldGhvZHMiOlsiYmlsbGluZy1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfV0sImlnbm9yZVJhdGVMaW1pdHMiOmZhbHNlLCJ0b2tlbklkIjoiMjAyMTAyMTMiLCJpbXBlcnNvbmF0ZWQiOmZhbHNlLCJyZWFsVXNlcklkIjoiMGY4ZTRlOGNkMDkzMDBjMTYyOTU5OGZmYzJlYmZiNTEiLCJpYXQiOjE3Nzk4MDgxMzB9.haxRrGb6wUWyJM8Igbho22nNZyh6vgzE3EWQUFv_2d2jMZvRwnpusLDxiOm4gC5eAIdtYLZMzc5lTpFy5qDupd5ZQK2vuBd8vXPMC2Hraen8boYr9pRgqJfB0glYpeZRDWrtQSIhoKSbZcII1lt4Da2WjO2KhaniHnO2i0Zu4ecZgopZGKRg1L6IDKN5A6SK0CvcLvF7j0mPhxOJw6nA086Zpoe683lA_GsmTJd-6OLyps7p9NVajcnNCTzlr7Mxpd8XSpIqAU20OEC-gN8VTF7mUlf1zIJPOOmbeTsRk6pzjPz9Z4RnALFE6DGDsWhXx4EetmRKbEAhDfvdej5so9ag99RVgnatm96TEI3FutCBGM4GCwY8Tvg-ml4KcLyoZw8jYqpAm75YZPbXTzXqL7OJz88050hRa83NdZ9rcNOrOAKFq4NX6VxFOm_RR7KMIm7wMH1Y3DnqNtpkcbcP-QW6VLcysuUlhNadpgkCLYsIyw69fekagZdOXqKfcdym0LEL3WKaV6V6rXCmf2ndId2gObXFwDpt7hOXELg1JJOk68Y4zNFSLA6Omq1EkMbsmyW3aROW74Rd6aAS9N1NH6Nxk9hS7N9LJSX6wV1HCBcD_xYHFHSrTtnixQkwI3KnKPkN2ANPD3F9qFk0d2OSlOsRTbIJ722_XzID0vLlKEY';
+const META_ACCT_ID   = 'afa7bec3-5928-4c95-82f4-978cc73c95e1';
+const MT_SYMBOL      = 'XAUUSD';
+const LOT_SIZE       = 0.01; // 0.01 lot = micro lot
+
+let dayOpen    = null;
+let metaConn   = null;
+let maPositionId = null;
+
+// ── MetaApi connection & price stream ────────────────────────────
+async function initMetaApi(){
+  addLog('Connecting MetaApi → OctaFX MT5...','inf');
+  document.getElementById('ldot').style.background = '#fbbf24';
+  document.getElementById('mode-lbl').textContent  = 'CONNECTING MT5...';
+
+  try {
+    // MetaApi SDK exposes itself on window after CDN load
+    const MA  = window.metaapi?.default || window.MetaApi?.default || window.MetaApi;
+    if(!MA) throw new Error('MetaApi SDK not loaded — check CDN');
+
+    const api  = new MA(META_TOKEN);
+    const acct = await api.metatraderAccountApi.getAccount(META_ACCT_ID);
+
+    if(acct.state !== 'DEPLOYED'){
+      addLog('Deploying account (first time only, ~30s)...','inf');
+      await acct.deploy();
+    }
+    addLog('Waiting for MT5 broker connection...','inf');
+    await acct.waitConnected();
+
+    // Streaming connection — real-time prices + positions
+    const conn = acct.getStreamingConnection();
+    metaConn = conn;
+
+    // Price & balance listener
+    conn.addSynchronizationListener({
+      onSymbolPriceUpdated: (_idx, p) => {
+        if(p.symbol === MT_SYMBOL && p.ask && p.bid){
+          const mid = +((p.ask + p.bid) / 2).toFixed(2);
+          if(mid > 1000){
+            prevPrice = price;
+            price     = mid;
+            if(!dayOpen) dayOpen = mid;
+            document.getElementById('ldot').style.background = '#22c55e';
+          }
+        }
+      },
+      onAccountInformationUpdated: (_idx, info) => {
+        if(info.balance){
+          balance = +info.balance.toFixed(2);
+          document.getElementById('bal-v').textContent = '$' + balance.toFixed(2);
+          document.getElementById('bal-v').style.color = '#22c55e';
+          if(document.getElementById('st-bal'))
+            document.getElementById('st-bal').textContent = '$' + balance.toFixed(2);
+        }
+      }
+    });
+
+    await conn.connect();
+    await conn.waitSynchronized();
+
+    // Subscribe to XAUUSD live prices
+    await conn.subscribeToMarketData(MT_SYMBOL);
+
+    document.getElementById('ldot').style.background = '#22c55e';
+    document.getElementById('mode-lbl').textContent  = 'MT5 LIVE · OCTAFX';
+    addLog('✅ MetaApi connected · MT5 live feed active','ok');
+
+    // Sync real account balance
+    await syncAccountBalance();
+
+  } catch(e){
+    document.getElementById('ldot').style.background = '#ef4444';
+    document.getElementById('mode-lbl').textContent  = 'MT5 ERROR';
+    addLog('MetaApi error: ' + e.message,'err');
+    addLog('Retrying in 15s...','wrn');
+    setTimeout(initMetaApi, 15000);
+  }
+}
+
+async function syncAccountBalance(){
+  if(!metaConn) return;
+  try {
+    const info = await metaConn.getAccountInformation();
+    balance = +info.balance.toFixed(2);
+    document.getElementById('bal-v').textContent = '$' + balance.toFixed(2);
+    document.getElementById('bal-v').style.color = '#22c55e';
+    if(document.getElementById('st-bal'))
+      document.getElementById('st-bal').textContent = '$' + balance.toFixed(2);
+    addLog(`Balance $${balance.toFixed(2)} | Equity $${(+info.equity).toFixed(2)} | Margin free $${(+info.freeMargin||0).toFixed(2)}`,'inf');
+  } catch(e){ addLog('Balance sync: ' + e.message,'err'); }
+}
+
+// ====== MAIN TICK ======
+function tick(){
+  ticks++;
+
+  priceHist.push(price);
+  if(priceHist.length>45)priceHist.shift();
+
+  const base   = dayOpen || BASE;
+  const diff   = price - base;
+  const pct    = (diff / base * 100).toFixed(2);
+  const isUp   = diff >= 0;
+  document.getElementById('main-price').textContent=price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('main-price').className='price-main '+(isUp?'pu':'pd');
+  document.getElementById('chg-badge').textContent=(isUp?'+':'')+diff.toFixed(2)+' ('+(isUp?'+':'')+pct+'%)';
+  document.getElementById('chg-badge').className='chg '+(isUp?'cu':'cd');
+  document.getElementById('mode-lbl').textContent=(autoEntry?'AUTO ACTIVE':'MANUAL MODE')+' · LIVE';
+
+  const ind=getInds();
+  const{rsi,ema50,macd,atr,bb,stoch}=ind;
+  document.getElementById('rsi-v').textContent=rsi;document.getElementById('rsi-v').className='iv '+(rsi<40?'ibull':rsi>60?'ibear':'ineu');
+  document.getElementById('rsi-l').textContent=rsi<30?'OVERSOLD':rsi>70?'OVERBLD':'NEUTRAL';document.getElementById('rsi-l').className='il '+(rsi<40?'ibull':rsi>60?'ibear':'ineu');
+  document.getElementById('macd-v').textContent=(macd>=0?'+':'')+macd.toFixed(1);document.getElementById('macd-v').className='iv '+(macd>=0?'ibull':'ibear');
+  document.getElementById('macd-l').textContent=macd>=0?'BULL':'BEAR';document.getElementById('macd-l').className='il '+(macd>=0?'ibull':'ibear');
+  document.getElementById('ema-v').textContent=Math.round(ema50);document.getElementById('ema-l').textContent=price>ema50?'ABOVE':'BELOW';document.getElementById('ema-l').className='il '+(price>ema50?'ibull':'ibear');
+  document.getElementById('bb-v').textContent=bb.pct.toFixed(2);document.getElementById('bb-v').className='iv '+(bb.pct<0.5?'ibull':'ibear');
+  document.getElementById('bb-l').textContent=bb.pct<0.2?'LOWER BB':bb.pct>0.8?'UPPER BB':'MID';document.getElementById('bb-l').className='il '+(bb.pct<0.5?'ibull':'ibear');
+  document.getElementById('atr-v').textContent=atr;
+  document.getElementById('stoch-v').textContent=stoch;document.getElementById('stoch-v').className='iv '+(stoch<40?'ibull':stoch>60?'ibear':'ineu');
+  document.getElementById('stoch-l').textContent=stoch<25?'OVERSOLD':stoch>75?'OVERBLD':'NEUTRAL';document.getElementById('stoch-l').className='il '+(stoch<40?'ibull':stoch>60?'ibear':'ineu');
+
+  const{sig,conf}=getSignal(ind);
+  // Update signal UI
+  const bar=document.getElementById('sig-bar');
+  bar.className='sig-bar '+(sig==='BUY'?'sb-buy':sig==='SELL'?'sb-sell':'sb-hold');
+  document.getElementById('sig-ico').textContent=sig==='BUY'?'▲':sig==='SELL'?'▼':'◆';
+  document.getElementById('sig-nm').textContent=sig==='HOLD'?'HOLD — WAIT':sig+' SIGNAL';
+  document.getElementById('sig-ds').textContent=`RSI ${rsi} · MACD ${macd>=0?'+':''}${macd.toFixed(1)} · ${price>ema50?'Above':'Below'} EMA · BB ${bb.pct.toFixed(2)}`;
+  document.getElementById('sig-pct').textContent=conf+'%';
+
+  // Signal breakdown
+  const brkEl=document.getElementById('sig-breakdown');
+  if(brkEl){
+    const rows=[
+      {name:'RSI(14)',val:rsi,bull:rsi<50,note:rsi<30?'OVERSOLD':rsi>70?'OVERBOUGHT':'NEUTRAL'},
+      {name:'MACD',val:(macd>=0?'+':'')+macd.toFixed(2),bull:macd>=0,note:macd>=0?'BULL CROSS':'BEAR CROSS'},
+      {name:'EMA50',val:Math.round(ema50),bull:price>ema50,note:price>ema50?'ABOVE':'BELOW'},
+      {name:'BB%B',val:bb.pct,bull:bb.pct<0.5,note:bb.pct<0.2?'LOWER BAND':bb.pct>0.8?'UPPER BAND':'MID'},
+      {name:'Stoch',val:stoch,bull:stoch<50,note:stoch<25?'OVERSOLD':stoch>75?'OVERBOUGHT':'NEUTRAL'},
+    ];
+    brkEl.innerHTML=rows.map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary)"><span style="font-size:10px;color:var(--color-text-secondary);width:55px">${r.name}</span><span style="font-size:11px;font-weight:600;color:${r.bull?'#22c55e':'#f87171'};width:50px;text-align:center">${r.val}</span><span style="font-size:8px;color:${r.bull?'#22c55e':'#f87171'}">${r.bull?'▲':'▼'} ${r.note}</span></div>`).join('')+
+    `<div style="display:flex;justify-content:space-between;padding:6px 0;margin-top:2px"><span style="font-size:11px;font-weight:600;color:${sig==='BUY'?'#22c55e':sig==='SELL'?'#f87171':'#a8a29e'}">${sig==='HOLD'?'◆ HOLD':sig==='BUY'?'▲ BUY':'▼ SELL'}</span><span style="font-size:11px;font-weight:600;color:${conf>=70?'#22c55e':conf>=55?'#fbbf24':'#f87171'}">${conf}% confidence</span></div>`;
+  }
+
+  if(cooldown>0)cooldown--;
+
+  // Auto entry
+  if(autoEntry && !trade && sig!=='HOLD' && conf>=+document.getElementById('conf-thresh').value && cooldown===0 && isSessionActive()){
+    if(sig!==lastSig||ticks%10===0)openTrade(sig,'auto');
+  }
+  lastSig=sig;
+
+  // Floating PnL + trail
+  if(trade){
+    const{dir,ep,tp}=trade;
+    const pnl=dir==='BUY'?(price-ep)*0.01*100:(ep-price)*0.01*100;
+    document.getElementById('fpnl-v').textContent=(pnl>=0?'+$':'-$')+Math.abs(pnl).toFixed(2);
+    document.getElementById('fpnl-v').style.color=pnl>=0?'#22c55e':'#f87171';
+    if(trailOn){
+      const td2=trailDist*0.1;
+      if(dir==='BUY'){const nt=+(price-td2).toFixed(2);if(nt>trade.trailSL){trade.trailSL=nt;document.getElementById('sl-v').textContent=nt.toFixed(2)+' ✦';}}
+      else{const nt=+(price+td2).toFixed(2);if(nt<trade.trailSL){trade.trailSL=nt;document.getElementById('sl-v').textContent=nt.toFixed(2)+' ✦';}}
+    }
+    const hitTP=(dir==='BUY'&&price>=tp)||(dir==='SELL'&&price<=tp);
+    const hitSL=(dir==='BUY'&&price<=trade.trailSL)||(dir==='SELL'&&price>=trade.trailSL);
+    if(autoTP&&hitTP){closeTrade('TP');return;}
+    if(autoSL&&hitSL){closeTrade('SL');return;}
+    setChartLines();
+  }
+
+  // Update price chart — update data only, NO resize
+  if(pChart){
+    pChart.data.labels=priceHist.map(()=>'');
+    pChart.data.datasets[0].data=[...priceHist];
+    if(!trade)clearChartLines();
+    pChart.update('none'); // 'none' = skip animation, prevents height jump
+  }
+}
+
+// ====== CONTROLS ======
+function onAE(){autoEntry=document.getElementById('ae-tog').checked;const v=document.getElementById('ae-val');v.textContent=autoEntry?'ON':'OFF';v.className='tval '+(autoEntry?'ton':'toff');document.getElementById('mode-lbl').textContent=autoEntry?'AUTO ACTIVE':'MANUAL MODE';addLog('Auto Entry '+(autoEntry?'ON':'OFF'),autoEntry?'inf':'wrn');}
+function onATP(){autoTP=document.getElementById('atp-tog').checked;const v=document.getElementById('atp-val');v.textContent=autoTP?'ON':'OFF';v.className='tval '+(autoTP?'ton':'toff');addLog('Auto TP '+(autoTP?'ON':'OFF'));}
+function onASL(){autoSL=document.getElementById('asl-tog').checked;const v=document.getElementById('asl-val');v.textContent=autoSL?'ON':'OFF';v.className='tval '+(autoSL?'ton':'toff');addLog('Auto SL '+(autoSL?'ON':'OFF'));}
+function onTSL(){trailOn=document.getElementById('tsl-tog').checked;const v=document.getElementById('tsl-val');v.textContent=trailOn?'ON':'OFF';v.className='tval '+(trailOn?'ton':'toff');addLog('Trailing SL '+(trailOn?'ARMED':'OFF'));}
+
+function switchTab(name,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+  // Resize charts when their tab becomes visible
+  if(name==='trading'&&pChart)pChart.resize();
+  if(name==='analytics'){if(eChart)eChart.resize();if(dChart)dChart.resize();}
+}
+
+// ====== AI CHAT ======
+async function sendChat(){
+  const inp=document.getElementById('chat-in');
+  const q=inp.value.trim();if(!q)return;
+  const btn=document.getElementById('csend');inp.value='';btn.disabled=true;
+  const msgs=document.getElementById('chat-msgs');
+  const ud=document.createElement('div');ud.className='msg mu';ud.innerHTML='<div class="ml2">YOU</div>'+q;msgs.appendChild(ud);
+  const td2=document.createElement('div');td2.className='msg mai';td2.innerHTML='<div class="ml2">AI</div><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';msgs.appendChild(td2);msgs.scrollTop=msgs.scrollHeight;
+  const ind=getInds();const{sig,conf}=getSignal(ind);
+  const ctx=`You are an expert XAUUSD (Gold) Forex analyst. State: Price $${price.toFixed(2)}, RSI ${ind.rsi}, MACD ${ind.macd.toFixed(2)}, EMA50 ${Math.round(ind.ema50)}, ATR ${ind.atr}, BB%B ${ind.bb.pct}, Stoch ${ind.stoch}. Signal: ${sig} (${conf}%). Trade: ${trade?trade.dir+' @ '+trade.ep+' SL '+trade.trailSL+' TP '+trade.tp:'None'}. Balance $${balance.toFixed(2)}, P&L ${(totalPnl>=0?'+$':'-$')+Math.abs(totalPnl).toFixed(2)}, Trades ${tradeCount}, WR ${tradeCount?Math.round(wins/tradeCount*100)+'%':'n/a'}. Under 80 words, no markdown, direct.`;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:ctx,messages:[{role:'user',content:q}]})});
+    const data=await r.json();
+    td2.innerHTML='<div class="ml2">AI</div>'+(data.content?.[0]?.text||'No response.');
+  }catch(e){td2.innerHTML='<div class="ml2">AI</div>Connection error.';}
+  msgs.scrollTop=msgs.scrollHeight;btn.disabled=false;inp.focus();
+}
+function quickAsk(q){document.getElementById('chat-in').value=q;switchTab('ai',document.querySelector('.tab:last-child'));sendChat();}
+
+// Start — MetaApi MT5 live connection + UI tick every 2s
+initMetaApi();
+setInterval(tick, 2000);
+tick();
+</script>
