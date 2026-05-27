@@ -1,4 +1,3 @@
-
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Courier New',monospace;background:transparent;font-size:11px}
@@ -509,15 +508,16 @@ function getSignal(ind){
   return{sig:'HOLD',conf:Math.min(conf,62)};
 }
 
-// ====== MT5 ORDER EXECUTION — direct REST ======
-async function openTrade(dir, src = 'manual') {
-  if (trade) return;
-  if (!metaReady) { addLog('MT5 not ready yet — still connecting', 'err'); return; }
+// ====== PAPER TRADE EXECUTION (no broker required) ======
+function syncAccountBalance(){ /* paper mode — balance managed locally */ }
 
-  document.getElementById('btn-buy').disabled   = true;
-  document.getElementById('btn-sell').disabled  = true;
+function openTrade(dir, src='manual'){
+  if(trade) return;
+
+  document.getElementById('btn-buy').disabled  = true;
+  document.getElementById('btn-sell').disabled = true;
   document.getElementById('btn-close').disabled = true;
-  addLog(`Placing ${dir} ${LOT_SIZE} lot ${MT_SYMBOL} on OctaFX MT5...`, 'inf');
+  addLog(`📋 Paper ${dir} order...`, 'inf');
 
   const ep     = price;
   const atr    = calcATR(priceHist);
@@ -526,114 +526,74 @@ async function openTrade(dir, src = 'manual') {
   const sl     = dir === 'BUY' ? +(ep - slDist).toFixed(2) : +(ep + slDist).toFixed(2);
   const tp     = dir === 'BUY' ? +(ep + tpDist).toFixed(2) : +(ep - tpDist).toFixed(2);
 
-  try {
-    const result = await metaReq('POST',
-      `${MT_BASE}/users/current/accounts/${META_ACCT_ID}/trade`, {
-        actionType:  dir === 'BUY' ? 'ORDER_TYPE_BUY' : 'ORDER_TYPE_SELL',
-        symbol:      MT_SYMBOL,
-        volume:      LOT_SIZE,
-        stopLoss:    sl,
-        takeProfit:  tp,
-        comment:     'XAUUSD-BOT'
-      });
+  trade = { dir, ep, sl, tp, trailSL: sl };
+  tradeCount++;
 
-    // numericCode 10009 = filled, 10008 = placed
-    if (result.numericCode && result.numericCode !== 10009 && result.numericCode !== 10008) {
-      throw new Error(result.message || `MT5 code ${result.numericCode}`);
-    }
+  const slUsd = (Math.abs(ep - sl) * 0.01 * 100).toFixed(2);
+  const tpUsd = (Math.abs(tp - ep) * 0.01 * 100).toFixed(2);
 
-    maPositionId    = result.positionId || result.orderId;
-    const fillPrice = +(result.openPrice || ep).toFixed(2);
-    trade = { dir, ep: fillPrice, sl, tp, trailSL: sl };
-    tradeCount++;
-
-    const slUsd = (Math.abs(fillPrice - sl) * LOT_SIZE * 100).toFixed(2);
-    const tpUsd = (Math.abs(tp - fillPrice) * LOT_SIZE * 100).toFixed(2);
-
-    document.getElementById('trade-cnt').textContent = tradeCount;
-    document.getElementById('entry-v').textContent   = fillPrice.toFixed(2);
-    document.getElementById('entry-s').textContent   = dir + ' · ' + src.toUpperCase();
-    document.getElementById('sl-v').textContent      = sl.toFixed(2);
-    document.getElementById('sl-v').style.color      = '#f87171';
-    document.getElementById('sl-s').textContent      = '–$' + slUsd;
-    document.getElementById('tp-v').textContent      = tp.toFixed(2);
-    document.getElementById('tp-v').style.color      = '#22c55e';
-    document.getElementById('tp-s').textContent      = '+$' + tpUsd;
-    document.getElementById('btn-close').disabled    = false;
-    document.getElementById('pos-bar').innerHTML     = `<span style="font-size:10px;color:${dir==='BUY'?'#22c55e':'#f87171'}"><span class="sdot" style="background:${dir==='BUY'?'#22c55e':'#ef4444'}"></span>${dir} @ ${fillPrice.toFixed(2)} · SL ${sl.toFixed(2)} · TP ${tp.toFixed(2)}</span><span style="font-size:9px;color:var(--color-text-secondary)">${src.toUpperCase()} · MT5 #${maPositionId}</span>`;
-    addLog(`✅ MT5 FILLED ${dir} @ ${fillPrice.toFixed(2)} | SL ${sl.toFixed(2)} | TP ${tp.toFixed(2)} | #${maPositionId}`, 'ok');
-
-  } catch(e) {
-    addLog('❌ MT5 order failed: ' + e.message, 'err');
-    document.getElementById('btn-buy').disabled   = false;
-    document.getElementById('btn-sell').disabled  = false;
-    document.getElementById('btn-close').disabled = true;
-  }
+  document.getElementById('trade-cnt').textContent = tradeCount;
+  document.getElementById('entry-v').textContent   = ep.toFixed(2);
+  document.getElementById('entry-s').textContent   = dir + ' · ' + src.toUpperCase();
+  document.getElementById('sl-v').textContent      = sl.toFixed(2);
+  document.getElementById('sl-v').style.color      = '#f87171';
+  document.getElementById('sl-s').textContent      = '–$' + slUsd;
+  document.getElementById('tp-v').textContent      = tp.toFixed(2);
+  document.getElementById('tp-v').style.color      = '#22c55e';
+  document.getElementById('tp-s').textContent      = '+$' + tpUsd;
+  document.getElementById('btn-close').disabled    = false;
+  document.getElementById('pos-bar').innerHTML     = `<span style="font-size:10px;color:${dir==='BUY'?'#22c55e':'#f87171'}"><span class="sdot" style="background:${dir==='BUY'?'#22c55e':'#ef4444'}"></span>${dir} @ ${ep.toFixed(2)} · SL ${sl.toFixed(2)} · TP ${tp.toFixed(2)}</span><span style="font-size:9px;color:var(--color-text-secondary)">${src.toUpperCase()} · PAPER TRADE</span>`;
+  addLog(`✅ PAPER ${dir} @ ${ep.toFixed(2)} | SL ${sl.toFixed(2)} | TP ${tp.toFixed(2)}`, dir==='BUY'?'ok':'wrn');
 }
 
-async function closeTrade(reason) {
-  if (!trade) return;
-  if (!metaReady) { addLog('MT5 not ready', 'err'); return; }
-
+function closeTrade(reason){
+  if(!trade) return;
   const { dir, ep, tp } = trade;
+
   document.getElementById('btn-close').disabled = true;
-  addLog(`Closing MT5 position #${maPositionId} (${reason})...`, 'inf');
 
-  try {
-    if (maPositionId) {
-      await metaReq('POST',
-        `${MT_BASE}/users/current/accounts/${META_ACCT_ID}/trade`, {
-          actionType: 'POSITION_CLOSE_ID',
-          positionId: maPositionId
-        });
-    }
+  let closeP = price;
+  if(reason === 'TP') closeP = tp;
+  else if(reason === 'SL') closeP = trade.trailSL;
 
-    let closeP = price;
-    if (reason === 'TP') closeP = tp;
-    else if (reason === 'SL') closeP = trade.trailSL;
+  const pnl = dir === 'BUY' ? (closeP - ep) * 0.01 * 100 : (ep - closeP) * 0.01 * 100;
+  balance  += pnl;
+  totalPnl += pnl;
+  if(pnl > 0){ wins++; winCnt++; sumWin += pnl; if(pnl > bestWin) bestWin = pnl; }
+  else { lossCnt++; sumLoss += Math.abs(pnl); if(pnl < worstLoss) worstLoss = pnl; }
 
-    const pnl = dir === 'BUY' ? (closeP - ep) * LOT_SIZE * 100 : (ep - closeP) * LOT_SIZE * 100;
-    totalPnl += pnl;
-    if (pnl > 0) { wins++; winCnt++; sumWin += pnl; if (pnl > bestWin) bestWin = pnl; }
-    else { lossCnt++; sumLoss += Math.abs(pnl); if (pnl < worstLoss) worstLoss = pnl; }
+  if(balance > maxBal) maxBal = balance;
+  const dd = (maxBal - balance) / maxBal * 100;
+  if(dd > maxDD) maxDD = dd;
 
-    if (balance > maxBal) maxBal = balance;
-    const dd = (maxBal - balance) / maxBal * 100;
-    if (dd > maxDD) maxDD = dd;
+  equityHist.push(+balance.toFixed(2));
+  tradeHistory.unshift({ n:tradeCount, dir, ep:ep.toFixed(2), cp:closeP.toFixed(2), reason, pnl:+pnl.toFixed(2), pips:+(Math.abs(closeP-ep)*10).toFixed(1) });
 
-    equityHist.push(+balance.toFixed(2));
-    tradeHistory.unshift({ n: tradeCount, dir, ep: ep.toFixed(2), cp: closeP.toFixed(2), reason, pnl: +pnl.toFixed(2), pips: +(Math.abs(closeP - ep) * 10).toFixed(1) });
+  trade = null; cooldown = cooldownTicks;
 
-    trade = null; maPositionId = null; cooldown = cooldownTicks;
+  const fmt = n => (n >= 0 ? '+$' : '-$') + Math.abs(n).toFixed(2);
+  const wr  = tradeCount > 0 ? Math.round(wins / tradeCount * 100) + '%' : '—';
 
-    const fmt = n => (n >= 0 ? '+$' : '-$') + Math.abs(n).toFixed(2);
-    const wr  = tradeCount > 0 ? Math.round(wins / tradeCount * 100) + '%' : '—';
-
-    await syncAccountBalance();
-
-    document.getElementById('tpnl-v').textContent   = fmt(totalPnl);
-    document.getElementById('tpnl-v').style.color   = totalPnl >= 0 ? '#22c55e' : '#f87171';
-    document.getElementById('fpnl-v').textContent   = '$0.00';
-    document.getElementById('fpnl-v').style.color   = '#a8a29e';
-    document.getElementById('wr-v').textContent     = wr;
-    document.getElementById('wr-v').style.color     = wins / tradeCount >= 0.5 ? '#22c55e' : '#f87171';
-    document.getElementById('btn-close').disabled   = true;
-    document.getElementById('btn-buy').disabled     = false;
-    document.getElementById('btn-sell').disabled    = false;
-    document.getElementById('entry-v').textContent  = '—';
-    document.getElementById('entry-s').textContent  = 'No position';
-    document.getElementById('sl-v').textContent     = '—';
-    document.getElementById('sl-s').textContent     = '—';
-    document.getElementById('tp-v').textContent     = '—';
-    document.getElementById('tp-s').textContent     = '—';
-    document.getElementById('pos-bar').innerHTML    = `<span style="font-size:10px;color:${pnl>=0?'#22c55e':'#f87171'}"><span class="sdot" style="background:#78716c"></span>MT5 CLOSED ${reason} · ${fmt(pnl)}</span><span style="font-size:9px;color:var(--color-text-secondary)">CD ${cooldownTicks} ticks</span>`;
-    addLog(`✅ MT5 CLOSED ${reason} @ ${closeP.toFixed(2)} | P&L ${fmt(pnl)} | WR ${wr}`, pnl >= 0 ? 'ok' : 'err');
-    updateAnalytics(); updateHistory(); clearChartLines();
-
-  } catch(e) {
-    addLog('❌ MT5 close failed: ' + e.message, 'err');
-    document.getElementById('btn-close').disabled = false;
-  }
+  document.getElementById('bal-v').textContent    = '$' + balance.toFixed(2);
+  document.getElementById('bal-v').style.color    = balance >= 100 ? '#22c55e' : '#f87171';
+  document.getElementById('tpnl-v').textContent   = fmt(totalPnl);
+  document.getElementById('tpnl-v').style.color   = totalPnl >= 0 ? '#22c55e' : '#f87171';
+  document.getElementById('fpnl-v').textContent   = '$0.00';
+  document.getElementById('fpnl-v').style.color   = '#a8a29e';
+  document.getElementById('wr-v').textContent     = wr;
+  document.getElementById('wr-v').style.color     = wins / tradeCount >= 0.5 ? '#22c55e' : '#f87171';
+  document.getElementById('btn-close').disabled   = true;
+  document.getElementById('btn-buy').disabled     = false;
+  document.getElementById('btn-sell').disabled    = false;
+  document.getElementById('entry-v').textContent  = '—';
+  document.getElementById('entry-s').textContent  = 'No position';
+  document.getElementById('sl-v').textContent     = '—';
+  document.getElementById('sl-s').textContent     = '—';
+  document.getElementById('tp-v').textContent     = '—';
+  document.getElementById('tp-s').textContent     = '—';
+  document.getElementById('pos-bar').innerHTML    = `<span style="font-size:10px;color:${pnl>=0?'#22c55e':'#f87171'}"><span class="sdot" style="background:#78716c"></span>CLOSED ${reason} · ${fmt(pnl)}</span><span style="font-size:9px;color:var(--color-text-secondary)">CD ${cooldownTicks} ticks</span>`;
+  addLog(`✅ CLOSED ${reason} @ ${closeP.toFixed(2)} | P&L ${fmt(pnl)} | WR ${wr}`, pnl >= 0 ? 'ok' : 'err');
+  updateAnalytics(); updateHistory(); clearChartLines();
 }
 
 function clearChartLines(){if(!pChart)return;[1,2,3,4].forEach(i=>pChart.data.datasets[i].data=priceHist.map(()=>null));}
@@ -695,124 +655,118 @@ function toggleSess(s){
 }
 function isSessionActive(){return Object.values(sessions).some(v=>v);}
 
-// ====== METAAPI MT5 — DIRECT REST (no SDK, pure fetch) ======
-const META_TOKEN   = 'eyJhbGciOiJSUzUxMiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiIwZjhlNGU4Y2QwOTMwMGMxNjI5NTk4ZmZjMmViZmI1MSIsImFjY2Vzc1J1bGVzIjpbeyJpZCI6InRyYWRpbmctYWNjb3VudC1tYW5hZ2VtZW50LWFwaSIsIm1ldGhvZHMiOlsidHJhZGluZy1hY2NvdW50LW1hbmFnZW1lbnQtYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcmVzdC1hcGkiLCJtZXRob2RzIjpbIm1ldGFhcGktYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcnBjLWFwaSIsIm1ldGhvZHMiOlsibWV0YWFwaS1hcGk6d3M6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6Im1ldGFhcGktcmVhbC10aW1lLXN0cmVhbWluZy1hcGkiLCJtZXRob2RzIjpbIm1ldGFhcGktYXBpOndzOnB1YmxpYzoqOioiXSwicm9sZXMiOlsicmVhZGVyIiwid3JpdGVyIl0sInJlc291cmNlcyI6WyIqOiRVU0VSX0lEJDoqIl19LHsiaWQiOiJtZXRhc3RhdHMtYXBpIiwibWV0aG9kcyI6WyJtZXRhc3RhdHMtYXBpOnJlc3Q6cHVibGljOio6KiJdLCJyb2xlcyI6WyJyZWFkZXIiLCJ3cml0ZXIiXSwicmVzb3VyY2VzIjpbIio6JFVTRVJfSUQkOioiXX0seyJpZCI6InJpc2stbWFuYWdlbWVudC1hcGkiLCJtZXRob2RzIjpbInJpc2stbWFuYWdlbWVudC1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciIsIndyaXRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfSx7ImlkIjoiY29weWZhY3RvcnktYXBpIiwibWV0aG9kcyI6WyJjb3B5ZmFjdG9yeS1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciIsIndyaXRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfSx7ImlkIjoibXQtbWFuYWdlci1hcGkiLCJtZXRob2RzIjpbIm10LW1hbmFnZXItYXBpOnJlc3Q6ZGVhbGluZzoqOioiLCJtdC1tYW5hZ2VyLWFwaTpyZXN0OnB1YmxpYzoqOioiXSwicm9sZXMiOlsicmVhZGVyIiwid3JpdGVyIl0sInJlc291cmNlcyI6WyIqOiRVU0VSX0lEJDoqIl19LHsiaWQiOiJiaWxsaW5nLWFwaSIsIm1ldGhvZHMiOlsiYmlsbGluZy1hcGk6cmVzdDpwdWJsaWM6KjoqIl0sInJvbGVzIjpbInJlYWRlciJdLCJyZXNvdXJjZXMiOlsiKjokVVNFUl9JRCQ6KiJdfV0sImlnbm9yZVJhdGVMaW1pdHMiOmZhbHNlLCJ0b2tlbklkIjoiMjAyMTAyMTMiLCJpbXBlcnNvbmF0ZWQiOmZhbHNlLCJyZWFsVXNlcklkIjoiMGY4ZTRlOGNkMDkzMDBjMTYyOTU5OGZmYzJlYmZiNTEiLCJpYXQiOjE3Nzk4MDgxMzB9.haxRrGb6wUWyJM8Igbho22nNZyh6vgzE3EWQUFv_2d2jMZvRwnpusLDxiOm4gC5eAIdtYLZMzc5lTpFy5qDupd5ZQK2vuBd8vXPMC2Hraen8boYr9pRgqJfB0glYpeZRDWrtQSIhoKSbZcII1lt4Da2WjO2KhaniHnO2i0Zu4ecZgopZGKRg1L6IDKN5A6SK0CvcLvF7j0mPhxOJw6nA086Zpoe683lA_GsmTJd-6OLyps7p9NVajcnNCTzlr7Mxpd8XSpIqAU20OEC-gN8VTF7mUlf1zIJPOOmbeTsRk6pzjPz9Z4RnALFE6DGDsWhXx4EetmRKbEAhDfvdej5so9ag99RVgnatm96TEI3FutCBGM4GCwY8Tvg-ml4KcLyoZw8jYqpAm75YZPbXTzXqL7OJz88050hRa83NdZ9rcNOrOAKFq4NX6VxFOm_RR7KMIm7wMH1Y3DnqNtpkcbcP-QW6VLcysuUlhNadpgkCLYsIyw69fekagZdOXqKfcdym0LEL3WKaV6V6rXCmf2ndId2gObXFwDpt7hOXELg1JJOk68Y4zNFSLA6Omq1EkMbsmyW3aROW74Rd6aAS9N1NH6Nxk9hS7N9LJSX6wV1HCBcD_xYHFHSrTtnixQkwI3KnKPkN2ANPD3F9qFk0d2OSlOsRTbIJ722_XzID0vLlKEY';
-const META_ACCT_ID = 'afa7bec3-5928-4c95-82f4-978cc73c95e1';
-const MT_SYMBOL    = 'XAUUSD';
-const LOT_SIZE     = 0.01;
+// ====== FINNHUB REAL-TIME PRICE FEED ======
+// Get a FREE API key at https://finnhub.io (takes 30 seconds)
+// Paste your key below ↓
+const FINNHUB_KEY = 'd8am5ahr01qpujl2l2ngd8am5ahr01qpujl2l2o0';
+const FH_SYMBOL   = 'OANDA:XAU_USD';
 
-const PROV_BASE    = 'https://mt-provisioning-api-v1.agiliumtrade.ai';
-let   MT_BASE      = null; // set after fetching account region
-let   dayOpen      = null;
-let   metaReady    = false;
-let   maPositionId = null;
-let   priceTimer   = null;
+let dayOpen    = null;
+let lastFetch  = 0;
+let fetchLock  = false;
+let fetchFails = 0;
+let fhSocket   = null;
+let fhPollTimer = null;
 
-// ── Core fetch wrapper ──────────────────────────────────────────
-async function metaReq(method, url, body = null) {
-  const opts = {
-    method,
-    headers: { 'auth-token': META_TOKEN, 'Content-Type': 'application/json' }
-  };
-  if (body) opts.body = JSON.stringify(body);
-  const r = await fetch(url, opts);
-  const text = await r.text();
-  let d; try { d = JSON.parse(text); } catch(e) { d = { message: text }; }
-  if (!r.ok) throw new Error(d.message || d.error || `HTTP ${r.status}`);
-  return d;
-}
-
-function sleep(ms) { return new Promise(res => setTimeout(res, ms)); }
-
-// ── Main init ──────────────────────────────────────────────────
-async function initMetaApi() {
-  addLog('Connecting MetaApi → OctaFX MT5...', 'inf');
-  document.getElementById('ldot').style.background = '#fbbf24';
-  document.getElementById('mode-lbl').textContent  = 'CONNECTING MT5...';
-
-  try {
-    // 1. Get account
-    addLog('Fetching account info...', 'inf');
-    const acct = await metaReq('GET', `${PROV_BASE}/users/current/accounts/${META_ACCT_ID}`);
-    addLog(`Account: ${acct.name || acct.login} | State: ${acct.state} | Status: ${acct.connectionStatus}`, 'inf');
-
-    // 2. Deploy if needed
-    if (acct.state !== 'DEPLOYED' && acct.state !== 'DEPLOYING') {
-      addLog('Deploying account (first time ~30s)...', 'inf');
-      await metaReq('POST', `${PROV_BASE}/users/current/accounts/${META_ACCT_ID}/deploy`);
-    }
-
-    // 3. Wait for DEPLOYED state
-    for (let i = 0; i < 20; i++) {
-      const a = await metaReq('GET', `${PROV_BASE}/users/current/accounts/${META_ACCT_ID}`);
-      addLog(`State: ${a.state} | Connection: ${a.connectionStatus}`, 'inf');
-      if (a.state === 'DEPLOYED' && a.connectionStatus === 'CONNECTED') break;
-      if (i === 19) throw new Error('Timeout waiting for broker connection');
-      await sleep(4000);
-    }
-
-    // 4. Set regional base URL
-    const region = acct.region || 'vint-hill';
-    MT_BASE = `https://mt-client-api-v1.${region}.agiliumtrade.ai`;
-    addLog(`MT base: ${MT_BASE}`, 'inf');
-
-    metaReady = true;
-    document.getElementById('ldot').style.background = '#22c55e';
-    document.getElementById('mode-lbl').textContent  = 'MT5 LIVE · OCTAFX';
-    addLog('✅ MetaApi connected — MT5 live', 'ok');
-
-    // 5. Sync balance + start price polling
-    await syncAccountBalance();
-    startPricePoll();
-
-  } catch(e) {
-    document.getElementById('ldot').style.background = '#ef4444';
-    document.getElementById('mode-lbl').textContent  = 'MT5 ERROR — RETRYING';
-    addLog('MetaApi error: ' + e.message, 'err');
-    setTimeout(initMetaApi, 15000);
+// ── WebSocket streaming (primary) ───────────────────────────────
+function startStream(){
+  if(FINNHUB_KEY === 'YOUR_FINNHUB_API_KEY'){
+    addLog('⚠ Add your Finnhub API key in the script (line ~724)','wrn');
+    document.getElementById('ldot').style.background = '#fbbf24';
+    document.getElementById('mode-lbl').textContent = 'NO API KEY · DEMO';
+    // Run in demo mode — price drifts randomly
+    setInterval(()=>{
+      prevPrice = price;
+      price = +(price + (Math.random() - 0.49) * 1.8).toFixed(2);
+      if(!dayOpen) dayOpen = price;
+    }, 2000);
+    return;
   }
-}
 
-// ── Price polling (every 2s) ────────────────────────────────────
-async function startPricePoll() {
-  if (priceTimer) return;
-  await fetchLivePrice();
-  priceTimer = setInterval(fetchLivePrice, 2000);
-}
-
-async function fetchLivePrice() {
-  if (!metaReady || !MT_BASE) return;
+  addLog('Connecting Finnhub stream...','inf');
   try {
-    const d = await metaReq('GET',
-      `${MT_BASE}/users/current/accounts/${META_ACCT_ID}/symbols/${MT_SYMBOL}/current-price`);
-    if (d.ask && d.bid) {
-      const mid = +((+d.ask + +d.bid) / 2).toFixed(2);
-      if (mid > 1000) {
-        prevPrice = price;
-        price     = mid;
-        if (!dayOpen) dayOpen = mid;
+    fhSocket = new WebSocket(`wss://ws.finnhub.io?token=${FINNHUB_KEY}`);
+  } catch(e){
+    addLog('WS init error: ' + e.message + ' — falling back to poll','err');
+    startPoll(); return;
+  }
+
+  fhSocket.onopen = () => {
+    fhSocket.send(JSON.stringify({type:'subscribe', symbol: FH_SYMBOL}));
+    document.getElementById('ldot').style.background = '#22c55e';
+    addLog('Finnhub stream connected ✓','inf');
+  };
+
+  fhSocket.onmessage = (evt) => {
+    try {
+      const d = JSON.parse(evt.data);
+      if(d.type === 'trade' && d.data && d.data.length){
+        // Use latest trade price
+        const latest = d.data[d.data.length - 1];
+        const p = +parseFloat(latest.p).toFixed(2);
+        if(p > 1000){
+          prevPrice = price;
+          price = p;
+          fetchFails = 0;
+          if(!dayOpen) dayOpen = p;
+          document.getElementById('ldot').style.background = '#22c55e';
+        }
+      } else if(d.type === 'ping'){
         document.getElementById('ldot').style.background = '#22c55e';
       }
+    } catch(e){ /* ignore parse error */ }
+  };
+
+  fhSocket.onerror = (e) => {
+    fetchFails++;
+    document.getElementById('ldot').style.background = '#ef4444';
+    addLog('WS error — falling back to poll','err');
+    startPoll();
+  };
+
+  fhSocket.onclose = (e) => {
+    if(e.code !== 1000){
+      addLog('WS closed ('+e.code+') — reconnecting in 5s','wrn');
+      document.getElementById('ldot').style.background = '#fbbf24';
+      setTimeout(startStream, 5000);
     }
-  } catch(e) {
-    document.getElementById('ldot').style.background = '#fbbf24';
-    addLog('Price: ' + e.message, 'wrn');
-  }
+  };
 }
 
-// ── Balance sync ────────────────────────────────────────────────
-async function syncAccountBalance() {
-  if (!metaReady || !MT_BASE) return;
+// ── REST polling fallback ────────────────────────────────────────
+function startPoll(){
+  if(fhPollTimer) return; // already polling
+  addLog('Starting REST poll (5s interval)','inf');
+  fhPollTimer = setInterval(fetchLivePrice, 5000);
+  fetchLivePrice();
+}
+
+async function fetchLivePrice(){
+  if(fetchLock) return;
+  if(Date.now() - lastFetch < 4500) return;
+  fetchLock = true; lastFetch = Date.now();
   try {
-    const info = await metaReq('GET',
-      `${MT_BASE}/users/current/accounts/${META_ACCT_ID}/account-information`);
-    balance = +parseFloat(info.balance).toFixed(2);
-    document.getElementById('bal-v').textContent = '$' + balance.toFixed(2);
-    document.getElementById('bal-v').style.color = '#22c55e';
-    if (document.getElementById('st-bal'))
-      document.getElementById('st-bal').textContent = '$' + balance.toFixed(2);
-    addLog(`Balance $${balance.toFixed(2)} | Equity $${parseFloat(info.equity).toFixed(2)} | Free margin $${parseFloat(info.freeMargin||0).toFixed(2)}`, 'inf');
-  } catch(e) { addLog('Balance sync: ' + e.message, 'err'); }
+    const r = await fetch(
+      `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(FH_SYMBOL)}&token=${FINNHUB_KEY}`
+    );
+    const d = await r.json();
+    // d.c = current price, d.h = high, d.l = low, d.o = open
+    const p = +parseFloat(d.c).toFixed(2);
+    if(p > 1000){
+      prevPrice = price;
+      price = p;
+      if(!dayOpen) dayOpen = +parseFloat(d.o).toFixed(2) || p;
+      document.getElementById('ldot').style.background = '#22c55e';
+      addLog(`LIVE $${p.toFixed(2)} | O:${d.o} H:${d.h} L:${d.l}`,'inf');
+    } else {
+      throw new Error('Invalid price: ' + JSON.stringify(d).slice(0,80));
+    }
+  } catch(e){
+    fetchFails++;
+    document.getElementById('ldot').style.background = '#ef4444';
+    addLog('Poll error('+fetchFails+'): ' + e.message,'err');
+  }
+  fetchLock = false;
 }
 
 // ====== MAIN TICK ======
@@ -938,8 +892,8 @@ async function sendChat(){
 }
 function quickAsk(q){document.getElementById('chat-in').value=q;switchTab('ai',document.querySelector('.tab:last-child'));sendChat();}
 
-// Start — MetaApi MT5 live connection + UI tick every 2s
-initMetaApi();
+// Start — Finnhub real-time stream + UI tick every 2s
+startStream();
 setInterval(tick, 2000);
 tick();
 </script>
